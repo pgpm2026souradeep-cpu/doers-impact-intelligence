@@ -107,7 +107,10 @@ Deno.serve(async (req) => {
     submitted_by_name: String(body.submittedByName || ""),
     submitted_by_email: String(body.submittedByEmail).trim().toLowerCase(),
     review_status: "Submitted",
-    publication_status: String(body.publicationStatus || "Not requested"),
+    publication_clearance_claimed: String(body.publicationStatus || 'Not requested'),
+    publication_clearance_contact: String(body.publicationApprover || ''),
+    evidence_notes: String(body.evidenceNotes || ''),
+    publication_status: 'Not requested',
     source_system: "google_forms",
     external_response_id: sourceId
   };
@@ -147,7 +150,7 @@ Deno.serve(async (req) => {
     const { error } = await db.from("documents").insert(evidence.map(d => ({
       organisation_id: organisationId, activity_id: created.id, project_id: projectId,
       name: d.name, external_url: d.external_url, evidence_type: d.evidence_type,
-      publication_status: String(body.publicationStatus || "Not requested")
+      publication_status: 'Not requested'
     })));
     if (error) { await rollbackActivity(); return json({ error: "Evidence insert failed; activity transaction was rolled back", detail: error.message }, 500); }
   }
