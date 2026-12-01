@@ -37,6 +37,17 @@ Deno.serve(async (req) => {
     }
   }
 
+  const reportingScope = String(body.reportingScope || "Project activity");
+  if (!["Project activity", "Initiative activity not linked to a project", "Organisation-wide activity"].includes(reportingScope)) {
+    return json({ error: "Invalid reporting scope" }, 422);
+  }
+  if (reportingScope === "Project activity" && !String(body.projectCode || "").trim()) {
+    return json({ error: "Project code is required for project activity" }, 422);
+  }
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(body.activityDate))) {
+    return json({ error: "Activity date must use YYYY-MM-DD format" }, 422);
+  }
+
   const db = createClient(url, serviceKey, { auth: { persistSession: false } });
   const sourceId = String(body.responseId);
   const { data: existing, error: existingError } = await db
@@ -66,6 +77,7 @@ Deno.serve(async (req) => {
   }
 
   const metrics = Array.isArray(body.metrics) ? body.metrics as Record<string, unknown>[] : [];
+  if (metrics.length > 3) return json({ error: "A maximum of three metrics is supported in this form version" }, 422);
   for (const m of metrics) {
     if (!m.metricName || !m.unit) return json({ error: "Each metric requires a name and unit" }, 422);
     if (m.metricType && !["Output", "Outcome"].includes(String(m.metricType))) return json({ error: "Invalid metric type" }, 422);
@@ -103,6 +115,10 @@ Deno.serve(async (req) => {
   const { data: created, error: insertError } = await db.from("activities").insert(activity).select("id").single();
   if (insertError) return json({ error: "Activity insert failed", detail: insertError.message }, 500);
 
+  const rollbackActivity = async () => {
+    await db.from("activities").delete().eq("id", created.id);
+  };
+
   if (metrics.length) {
     const rows = metrics.map(m => ({
       activity_id: created.id,
@@ -113,7 +129,7 @@ Deno.serve(async (req) => {
       unit: String(m.unit)
     }));
     const { error } = await db.from("activity_metrics").insert(rows);
-    if (error) return json({ error: "Activity saved but metric insert failed; retry after checking activity " + created.id, detail: error.message }, 500);
+    if (error) { await rollbackActivity(); return json({ error: "Metric insert failed; activity transaction was rolled back", detail: error.message }, 500); }
   }
 
   const partners = Array.isArray(body.partners) ? body.partners.map(String).map(s => s.trim()).filter(Boolean) : [];
@@ -121,7 +137,7 @@ Deno.serve(async (req) => {
     const { error } = await db.from("activity_partners").insert(
       partners.map(partner_name => ({ activity_id: created.id, partner_name }))
     );
-    if (error) return json({ error: "Activity saved but partner insert failed; check activity " + created.id, detail: error.message }, 500);
+    if (error) { await rollbackActivity(); return json({ error: "Partner insert failed; activity transaction was rolled back", detail: error.message }, 500); }
   }
 
   const evidence = [];
@@ -133,7 +149,7 @@ Deno.serve(async (req) => {
       name: d.name, external_url: d.external_url, evidence_type: d.evidence_type,
       publication_status: String(body.publicationStatus || "Not requested")
     })));
-    if (error) return json({ error: "Activity saved but evidence link insert failed; check activity " + created.id, detail: error.message }, 500);
+    if (error) { await rollbackActivity(); return json({ error: "Evidence insert failed; activity transaction was rolled back", detail: error.message }, 500); }
   }
 
   return json({ ok: true, duplicate: false, activityId: created.id });
