@@ -44,7 +44,7 @@ Deno.serve(async (req) => {
   if (reportingScope === "Project activity" && !String(body.projectCode || "").trim()) {
     return json({ error: "Project code is required for project activity" }, 422);
   }
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(body.activityDate))) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(body.activityDate))) {
     return json({ error: "Activity date must use YYYY-MM-DD format" }, 422);
   }
 
