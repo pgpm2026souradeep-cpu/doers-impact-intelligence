@@ -1,7 +1,25 @@
 # Doers Impact Intelligence
 
-A secure project reporting and organisational impact intelligence platform for Doers.
+A web application foundation for organisational project reporting and impact intelligence at Doers.
 
-The application is being built as a React + Vite frontend with Supabase authentication, PostgreSQL data storage, row-level security, and document storage. See `docs/SETUP.md` for local setup and deployment instructions.
+## Product modules
+- Management overview and portfolio KPIs
+- Project register, project creation and project detail
+- Project update submission and management review
+- Indicator/outcome view (currently illustrative)
+- Project evidence register and private file upload
+- Rule-based data-quality checks
+- Annual-report first-draft export
+- Supabase email/password authentication and PostgreSQL integration
+- Fictional local demo mode
 
-> Initial implementation note: use fictional/sample data until the organisation has approved data governance, user access, consent, and retention policies.
+## Technology
+React 18, Vite, Supabase Auth, Supabase PostgreSQL, Supabase Storage and GitHub Actions build workflow.
+
+## Start
+See [docs/SETUP.md](docs/SETUP.md). For a quick browser-based start, create a GitHub Codespace from this repository and run:
+- npm install
+- npm run dev
+
+## Important
+This is an initial application foundation, not a production-certified system. Sample values are fictional. Review the limitations and security checklist in docs/SETUP.md before entering organisational or beneficiary data.
