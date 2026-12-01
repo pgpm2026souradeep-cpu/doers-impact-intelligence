@@ -101,22 +101,37 @@ alter table public.indicators enable row level security;
 alter table public.documents enable row level security;
 alter table public.audit_logs enable row level security;
 
+drop policy if exists "org members read organisation" on public.organisations;
 create policy "org members read organisation" on public.organisations for select using(id=public.current_organisation_id());
+drop policy if exists "users read profiles in own organisation" on public.profiles;
 create policy "users read profiles in own organisation" on public.profiles for select using(id=auth.uid() or organisation_id=public.current_organisation_id());
+drop policy if exists "org members read projects" on public.projects;
 create policy "org members read projects" on public.projects for select using(organisation_id=public.current_organisation_id());
+drop policy if exists "coordinators and managers create projects" on public.projects;
 create policy "coordinators and managers create projects" on public.projects for insert with check(organisation_id=public.current_organisation_id() and created_by=auth.uid() and public.current_user_role() in ('admin','management','coordinator'));
+drop policy if exists "managers update projects" on public.projects;
 create policy "managers update projects" on public.projects for update using(organisation_id=public.current_organisation_id() and public.current_user_role() in ('admin','management')) with check(organisation_id=public.current_organisation_id());
+drop policy if exists "org members read updates" on public.project_updates;
 create policy "org members read updates" on public.project_updates for select using(organisation_id=public.current_organisation_id());
+drop policy if exists "coordinators submit updates" on public.project_updates;
 create policy "coordinators submit updates" on public.project_updates for insert with check(organisation_id=public.current_organisation_id() and submitted_by=auth.uid() and public.current_user_role() in ('admin','management','coordinator'));
+drop policy if exists "managers review updates" on public.project_updates;
 create policy "managers review updates" on public.project_updates for update using(organisation_id=public.current_organisation_id() and public.current_user_role() in ('admin','management')) with check(organisation_id=public.current_organisation_id());
+drop policy if exists "org members read indicators" on public.indicators;
 create policy "org members read indicators" on public.indicators for select using(organisation_id=public.current_organisation_id());
+drop policy if exists "managers manage indicators" on public.indicators;
 create policy "managers manage indicators" on public.indicators for all using(organisation_id=public.current_organisation_id() and public.current_user_role() in ('admin','management')) with check(organisation_id=public.current_organisation_id() and public.current_user_role() in ('admin','management'));
+drop policy if exists "org members read documents" on public.documents;
 create policy "org members read documents" on public.documents for select using(organisation_id=public.current_organisation_id());
+drop policy if exists "coordinators upload documents" on public.documents;
 create policy "coordinators upload documents" on public.documents for insert with check(organisation_id=public.current_organisation_id() and uploaded_by=auth.uid() and public.current_user_role() in ('admin','management','coordinator'));
+drop policy if exists "managers read audit logs" on public.audit_logs;
 create policy "managers read audit logs" on public.audit_logs for select using(organisation_id=public.current_organisation_id() and public.current_user_role() in ('admin','management'));
 
 insert into storage.buckets(id,name,public) values('project-evidence','project-evidence',false) on conflict(id) do nothing;
+drop policy if exists "upload own evidence folder" on storage.objects;
 create policy "upload own evidence folder" on storage.objects for insert to authenticated with check(bucket_id='project-evidence' and (storage.foldername(name))[1]=auth.uid()::text);
+drop policy if exists "read own evidence folder" on storage.objects;
 create policy "read own evidence folder" on storage.objects for select to authenticated using(bucket_id='project-evidence' and (storage.foldername(name))[1]=auth.uid()::text);
 
 -- Provisioning: create an organisation, then create a profile row for each invited auth.users.id.
@@ -133,20 +148,9 @@ create table if not exists public.initiatives (
  unique(organisation_id,name)
 );
 alter table public.initiatives enable row level security;
+drop policy if exists "org members read initiatives" on public.initiatives;
 create policy "org members read initiatives" on public.initiatives for select using(organisation_id=public.current_organisation_id());
+drop policy if exists "coordinators add initiatives" on public.initiatives;
 create policy "coordinators add initiatives" on public.initiatives for insert with check(organisation_id=public.current_organisation_id() and created_by=auth.uid() and public.current_user_role() in ('admin','management','coordinator'));
-create policy "managers update initiatives" on public.initiatives for update using(organisation_id=public.current_organisation_id() and public.current_user_role() in ('admin','management')) with check(organisation_id=public.current_organisation_id());
-
-
-create table if not exists public.initiatives (
- id uuid primary key default gen_random_uuid(),
- organisation_id uuid not null references public.organisations(id) on delete cascade,
- name text not null,
- created_by uuid references auth.users(id),
- created_at timestamptz not null default now(),
- unique(organisation_id,name)
-);
-alter table public.initiatives enable row level security;
-create policy "org members read initiatives" on public.initiatives for select using(organisation_id=public.current_organisation_id());
-create policy "coordinators add initiatives" on public.initiatives for insert with check(organisation_id=public.current_organisation_id() and created_by=auth.uid() and public.current_user_role() in ('admin','management','coordinator'));
+drop policy if exists "managers update initiatives" on public.initiatives;
 create policy "managers update initiatives" on public.initiatives for update using(organisation_id=public.current_organisation_id() and public.current_user_role() in ('admin','management')) with check(organisation_id=public.current_organisation_id());
