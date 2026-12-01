@@ -12,6 +12,9 @@ create table if not exists public.activities (
   initiative_id uuid references public.initiatives(id) on delete set null,
   project_code text,
   initiative_name text,
+  reporting_scope text not null default 'Project activity',
+  submitter_role text,
+  submitter_department text,
   title text not null,
   activity_date date,
   reporting_period text,
@@ -32,6 +35,9 @@ create table if not exists public.activities (
     check (review_status in ('Submitted','Needs revision','Verified','Approved','Rejected')),
   reviewer_id uuid references auth.users(id) on delete set null,
   reviewed_at timestamptz,
+  publication_clearance_claimed text,
+  publication_clearance_contact text,
+  evidence_notes text,
   publication_status text not null default 'Not requested'
     check (publication_status in ('Not requested','Pending','Approved','Rejected')),
   publication_approved_by uuid references auth.users(id) on delete set null,
@@ -42,6 +48,13 @@ create table if not exists public.activities (
   updated_at timestamptz not null default now(),
   unique (organisation_id, source_system, external_response_id)
 );
+
+alter table public.activities add column if not exists reporting_scope text not null default 'Project activity';
+alter table public.activities add column if not exists submitter_role text;
+alter table public.activities add column if not exists submitter_department text;
+alter table public.activities add column if not exists publication_clearance_claimed text;
+alter table public.activities add column if not exists publication_clearance_contact text;
+alter table public.activities add column if not exists evidence_notes text;
 
 create index if not exists activities_org_date_idx
   on public.activities (organisation_id, activity_date desc);
