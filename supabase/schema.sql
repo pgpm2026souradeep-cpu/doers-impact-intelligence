@@ -136,3 +136,17 @@ alter table public.initiatives enable row level security;
 create policy "org members read initiatives" on public.initiatives for select using(organisation_id=public.current_organisation_id());
 create policy "coordinators add initiatives" on public.initiatives for insert with check(organisation_id=public.current_organisation_id() and created_by=auth.uid() and public.current_user_role() in ('admin','management','coordinator'));
 create policy "managers update initiatives" on public.initiatives for update using(organisation_id=public.current_organisation_id() and public.current_user_role() in ('admin','management')) with check(organisation_id=public.current_organisation_id());
+
+
+create table if not exists public.initiatives (
+ id uuid primary key default gen_random_uuid(),
+ organisation_id uuid not null references public.organisations(id) on delete cascade,
+ name text not null,
+ created_by uuid references auth.users(id),
+ created_at timestamptz not null default now(),
+ unique(organisation_id,name)
+);
+alter table public.initiatives enable row level security;
+create policy "org members read initiatives" on public.initiatives for select using(organisation_id=public.current_organisation_id());
+create policy "coordinators add initiatives" on public.initiatives for insert with check(organisation_id=public.current_organisation_id() and created_by=auth.uid() and public.current_user_role() in ('admin','management','coordinator'));
+create policy "managers update initiatives" on public.initiatives for update using(organisation_id=public.current_organisation_id() and public.current_user_role() in ('admin','management')) with check(organisation_id=public.current_organisation_id());
