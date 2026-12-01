@@ -11,7 +11,7 @@
 - Supabase email/password authentication and PostgreSQL integration when configured.
 
 ## Run locally
-Install Node.js 20 or later, then run:
+For a browser-only workflow, open this repository in GitHub and choose Code → Codespaces → Create codespace on main. In the Codespaces terminal, run the commands below. Alternatively, install Node.js 20 or later on your computer, then run:
 npm install
 cp .env.example .env
 npm run dev
@@ -30,7 +30,7 @@ Run npm run build to create the production bundle in dist/.
 8. Test two accounts from separate organisations and verify that neither can read the other's data.
 9. Test role permissions: coordinator can submit updates but cannot approve; management/admin can approve.
 
-Important: this initial frontend expects the organisation UUID in the authenticated user's user_metadata as organisation_id for inserts. After creating the profile, set that metadata through an administrator-controlled provisioning workflow or update the application to read the organisation_id from public.profiles. Do not let users edit their own role or organisation.
+The application reads the signed-in user's organisation_id from public.profiles. Create the profile row for each user in the Supabase SQL Editor (or an administrator-controlled provisioning process). Do not let users edit their own role or organisation.
 
 ## Deploy
 1. Import this repository into Vercel or Netlify.
