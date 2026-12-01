@@ -15,7 +15,21 @@ function onFormSubmit(e) {
   if (!url || !secret) throw new Error("Set DOERS_WEBHOOK_URL and DOERS_WEBHOOK_SECRET in Script Properties.");
 
   const nv = e.namedValues;
-  const value = (label) => (nv[label] && nv[label][0] ? String(nv[label][0]).trim() : "");
+  const sheet = e.range.getSheet();
+  const rowNumber = e.range.getRow();
+  const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].map(String);
+  const rawValue = (label) => {
+    const index = headers.indexOf(label);
+    if (index >= 0) return sheet.getRange(rowNumber, index + 1).getValue();
+    return nv[label] && nv[label][0] ? nv[label][0] : "";
+  };
+  const value = (label) => {
+    const raw = rawValue(label);
+    if (raw instanceof Date && !isNaN(raw.getTime())) {
+      return Utilities.formatDate(raw, Session.getScriptTimeZone(), "yyyy-MM-dd");
+    }
+    return String(raw || "").trim();
+  };
   const numberOrNull = (label) => {
     const raw = value(label);
     if (raw === "") return null;
@@ -38,7 +52,6 @@ function onFormSubmit(e) {
     });
   }
 
-  const sheet = e.range.getSheet();
   const responseId = [
     e.source.getId(),
     sheet.getSheetId(),
